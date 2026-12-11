@@ -40,7 +40,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.registry.VillagerRegistry;
 import net.minecraftforge.fml.relauncher.Side;
 
-public class EntityVillagerMadScientist extends EntityVillager implements IDialogNpc, IDialogQuestGiver {
+public class EntityVillagerMadScientist extends com.androugzz.groxsvillagers.SeniorVillager implements IDialogNpc, IDialogQuestGiver {
 	private static final DataParameter<Boolean> VARIANT = EntityDataManager.createKey(EntityVillagerMadScientist.class,
 			DataSerializers.BOOLEAN);
 	public static DialogMessage cocktailOfAscensionComplete;
@@ -52,10 +52,11 @@ public class EntityVillagerMadScientist extends EntityVillager implements IDialo
 	private IDialogMessage startMessage;
 
 	public EntityVillagerMadScientist(World world) {
-		super(world, VillagerRegistry.getId(MatterOverdriveEntities.MAD_SCIENTIST_PROFESSION));
-		this.tasks.addTask(1, new EntityAITalkToPlayer(this));
-		this.tasks.addTask(1, new EntityAIWatchDialogPlayer(this));
-	}
+    super(world);
+    setProfession(MatterOverdriveEntities.MAD_SCIENTIST_PROFESSION);
+    this.tasks.addTask(1, new EntityAITalkToPlayer(this));
+    this.tasks.addTask(1, new EntityAIWatchDialogPlayer(this));
+}
 
 	public static void registerDialogMessages(IDialogRegistry registry, Side side) {
 
@@ -118,37 +119,36 @@ public class EntityVillagerMadScientist extends EntityVillager implements IDialo
 	}
 
 	@Override
-	protected void entityInit() {
-		super.entityInit();
-		this.dataManager.register(VARIANT, false);
-	}
+protected void entityInit() {
+    super.entityInit();                 // registers the resting DataParameters
+    this.dataManager.register(VARIANT, false);
+}
 
 	public void writeEntityToNBT(NBTTagCompound nbtTagCompound) {
-		super.writeEntityToNBT(nbtTagCompound);
-		nbtTagCompound.setBoolean("junkie", getJunkie());
-	}
+    super.writeEntityToNBT(nbtTagCompound);
+    nbtTagCompound.setBoolean("junkie", getJunkie());
+}
 
-	public void readEntityFromNBT(NBTTagCompound nbtTagCompound) {
-		super.readEntityFromNBT(nbtTagCompound);
-		setJunkie(nbtTagCompound.getBoolean("junkie"));
-	}
-
-	@Override
-	public EntityVillager createChild(EntityAgeable entity) {
-		EntityVillagerMadScientist villager = new EntityVillagerMadScientist(this.world);
-		villager.onInitialSpawn(world.getDifficultyForLocation(getPosition()), null);
-		return villager;
-	}
+public void readEntityFromNBT(NBTTagCompound nbtTagCompound) {
+    super.readEntityFromNBT(nbtTagCompound);
+    setJunkie(nbtTagCompound.getBoolean("junkie"));
+}
 
 	@Override
-	public boolean processInteract(EntityPlayer player, EnumHand hand) {
-		if (world.isRemote) {
-			MatterOverdrive.NETWORK.sendToServer(new PacketManageConversation(this, true));
-			return true;
-		}
-
-		return false;
-	}
+public boolean processInteract(EntityPlayer player, EnumHand hand) {
+    if (isResting()) {
+        if (!world.isRemote) {
+            wakeForActiveCycle();
+        }
+        return true;
+    }
+    // original dialog code below stays unchanged
+    if (world.isRemote) {
+        MatterOverdrive.NETWORK.sendToServer(new PacketManageConversation(this, true));
+        return true;
+    }
+    return false;
+}
 
 	@Override
 	public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, IEntityLivingData livingdata) {
